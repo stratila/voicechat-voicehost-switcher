@@ -1,0 +1,10 @@
+#proxies:
+#  "192.168.1.10:8080":
+#    - US
+#    - CA
+#    - GB
+#
+#  "proxy.example.com:3128":
+#    - DE
+#    - FR
+#    - NL
