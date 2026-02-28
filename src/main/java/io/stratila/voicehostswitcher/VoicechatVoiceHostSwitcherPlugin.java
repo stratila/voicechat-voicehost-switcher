@@ -4,19 +4,20 @@ import de.maxhenkel.voicechat.api.VoicechatApi;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
 import de.maxhenkel.voicechat.api.events.EventRegistration;
 import de.maxhenkel.voicechat.api.events.VoiceHostEvent;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+
 
 import javax.annotation.Nullable;
 import java.net.URI;
+import java.util.logging.Logger;
 
 public class VoicechatVoiceHostSwitcherPlugin implements VoicechatPlugin {
 
-    public static final Logger LOGGER = LogManager.getLogger(VoiceHostSwitcherPlugin.PLUGIN_ID);
     private final VoiceHostSwitcherConfig voiceHostConfig;
+    private final Logger logger;
 
-    public VoicechatVoiceHostSwitcherPlugin(VoiceHostSwitcherConfig voiceHostConfig) {
+    public VoicechatVoiceHostSwitcherPlugin(VoiceHostSwitcherConfig voiceHostConfig, Logger logger) {
         this.voiceHostConfig = voiceHostConfig;
+        this.logger = logger;
     }
 
     /**
@@ -34,7 +35,7 @@ public class VoicechatVoiceHostSwitcherPlugin implements VoicechatPlugin {
      */
     @Override
     public void initialize(VoicechatApi api) {
-        LOGGER.info("Initialize VoicechatVoiceHostSwitcherPlugin");
+        logger.info("Initialize VoicechatVoiceHostSwitcherPlugin");
     }
 
     /**
@@ -64,7 +65,7 @@ public class VoicechatVoiceHostSwitcherPlugin implements VoicechatPlugin {
         */
 
         event.setVoiceHost(voiceHostConfig.defaultProxy());
-        LOGGER.debug("Assigned proxy voice host '{}'", voiceHostConfig.defaultProxy());
+        logger.info("Assigned proxy voice host " + voiceHostConfig.defaultProxy());
     }
 
     /**
@@ -73,19 +74,18 @@ public class VoicechatVoiceHostSwitcherPlugin implements VoicechatPlugin {
      * @param host host string to validate
      * @return valid host string or null
      */
-    private static @Nullable String validate(@Nullable String host) {
-        if (host == null || host.isBlank()) {
-            return null;
-        }
-
-        try {
-            new URI("voicechat://" + host);
-            return host;
-        } catch (Exception e) {
-            LOGGER.warn("Invalid voice host configuration: {}", host, e);
-            return null;
-        }
-    }
+//    private static @Nullable String validate(@Nullable String host) {
+//        if (host == null || host.isBlank()) {
+//            return null;
+//        }
+//
+//        try {
+//            new URI("voicechat://" + host);
+//            return host;
+//        } catch (Exception e) {
+//            return null;
+//        }
+//    }
 
 
 }
