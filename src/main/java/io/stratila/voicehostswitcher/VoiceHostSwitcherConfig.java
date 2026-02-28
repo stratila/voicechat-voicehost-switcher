@@ -4,6 +4,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import javax.annotation.Nullable;
 import java.io.File;
 import java.util.HashMap;
 import java.util.List;
@@ -53,15 +54,17 @@ public record VoiceHostSwitcherConfig(Map<UUID, Boolean> playerProxyEnabled, Map
     }
 
 
-    private static String loadDefaultProxy(JavaPlugin plugin) {
+    private static @Nullable String loadDefaultProxy(JavaPlugin plugin) {
         File file = new File(plugin.getDataFolder(), "proxies.yml");
         if (!file.exists()) {
             plugin.saveResource("proxies.yml", false);
         }
 
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        String defaultProxy = yaml.getString("proxies.default", null);
 
-        return yaml.getString("proxies.default", "none");
+        plugin.getLogger().info("Loaded default proxy " + defaultProxy);
+        return defaultProxy;
     }
 
 

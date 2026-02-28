@@ -48,7 +48,7 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
 
         if (service != null) {
             // TODO: Pass playerProxyEnabled, proxyCountries, and defaultProxy as a class maybe?
-            voicechatPlugin = new VoicechatVoiceHostSwitcherPlugin(voiceHostConfig);
+            voicechatPlugin = new VoicechatVoiceHostSwitcherPlugin(voiceHostConfig, getLogger());
             service.registerPlugin(voicechatPlugin);
             getLogger().info("Successfully registered VoiceHostSwitcher plugin");
         } else {
