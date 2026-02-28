@@ -18,6 +18,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitRunnable;
 
 
 import javax.annotation.Nullable;
@@ -110,7 +111,33 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
                                         .append(Component.text(enabled ? "ENABLED" : "DISABLED",
                                                                  enabled ? NamedTextColor.GREEN : NamedTextColor.RED)
                                                          .decorate(TextDecoration.BOLD)));
+            new BukkitRunnable() {
+                int countdown = 3;
 
+                @Override
+                public void run() {
+                    if (countdown > 0) {
+
+                        player.sendMessage(Component.text("[Voice Host Switcher] ", NamedTextColor.GRAY)
+                                                    .append(Component.text("Disconnecting in ", NamedTextColor.WHITE))
+                                                    .append(Component.text(countdown, NamedTextColor.RED)
+                                                                     .decorate(TextDecoration.BOLD))
+                                                    .append(Component.text(
+                                                            " second" + (countdown == 1 ? "" : "s") + "...",
+                                                            NamedTextColor.RED)));
+
+                        countdown--;
+                    } else {
+
+                        player.kick(Component.text("Please, reconnect again...", NamedTextColor.YELLOW)
+                                             .append(Component.newline())
+                                             .append(Component.text("to apply new voice host changes.",
+                                                     NamedTextColor.GRAY)));
+
+                        cancel();
+                    }
+                }
+            }.runTaskTimer(this, 0L, 20L);
             return Command.SINGLE_SUCCESS;
         })).build();
     }
