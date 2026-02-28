@@ -7,11 +7,11 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.bukkit.Bukkit;
-import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -21,21 +21,15 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 
 import javax.annotation.Nullable;
-import java.io.File;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listener {
 
     public static final String PLUGIN_ID = "voicehostswitcher";
-    public static final Logger LOGGER = LogManager.getLogger(PLUGIN_ID);
 
     // VoiceHostConfig data
-    private final Map<UUID, Boolean> playerProxyEnabled = new ConcurrentHashMap<>();
-    private final Map<String, List<String>> proxyCountries = new ConcurrentHashMap<>();
-    private @Nullable String defaultProxy;
+    @Nullable
+    private VoiceHostSwitcherConfig voiceHostConfig;
 
     @Nullable
     private VoicechatVoiceHostSwitcherPlugin voicechatPlugin;
@@ -48,12 +42,7 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
         saveResource("proxies.yml", false);
 
         // load config data
-        loadPlayerFlags();
-        loadProxyCountries();
-
-        // warp data into one object
-        VoiceHostConfig voiceHostConfig = new VoiceHostConfig(playerProxyEnabled, proxyCountries, defaultProxy);
-
+        voiceHostConfig = VoiceHostSwitcherConfig.generateFromPluginConfigs(this);
 
         BukkitVoicechatService service = getServer().getServicesManager().load(BukkitVoicechatService.class);
 
@@ -61,14 +50,14 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
             // TODO: Pass playerProxyEnabled, proxyCountries, and defaultProxy as a class maybe?
             voicechatPlugin = new VoicechatVoiceHostSwitcherPlugin(voiceHostConfig);
             service.registerPlugin(voicechatPlugin);
-            LOGGER.info("Successfully registered VoiceHostSwitcher plugin");
+            getLogger().info("Successfully registered VoiceHostSwitcher plugin");
         } else {
-            LOGGER.info("Failed to register VoiceHostSwitcher plugin");
+            getLogger().info("Failed to register VoiceHostSwitcher plugin");
         }
 
         // register commands
         this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, commands -> {
-            LiteralCommandNode<CommandSourceStack> setJoinMsgCommand = createVoiceHostToggleCommand("voicehost");
+            LiteralCommandNode<CommandSourceStack> setJoinMsgCommand = createVoiceHostToggleCommand("vhs");
             commands.registrar().register(setJoinMsgCommand);
         });
 
@@ -79,68 +68,22 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
     public void onDisable() {
         if (voicechatPlugin != null) {
             getServer().getServicesManager().unregister(voicechatPlugin);
-            LOGGER.info("Successfully unregistered VoiceHostSwitcher plugin");
+            getLogger().info("Successfully unregistered VoiceHostSwitcher plugin");
         }
     }
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         UUID playerUniqueId = event.getPlayer().getUniqueId();
-
-        // Use Boolean object to allow null
-        Boolean enabled = playerProxyEnabled.get(playerUniqueId);
-
-        // If null, enable by default
-        if (enabled == null) {
-            enabled = true; // default value
-            getConfig().set("players." + playerUniqueId, enabled);
-            saveConfig();
-        }
-
-        getLogger().info("Player " + playerUniqueId + ", voice proxy enabled " + enabled);
-    }
-
-    private void loadProxyCountries() {
-        File file = new File(getDataFolder(), "proxies.yml");
-        if (!file.exists()) return; // nothing to load
-
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
-
-
-        ConfigurationSection section = config.getConfigurationSection("proxies");
-        if (section == null) return;
-
-        // Load default proxy
-        defaultProxy = config.getString("proxies.default");
-
-
-        for (String proxyKey : section.getKeys(false)) {
-            if (proxyKey.equals("default")) continue; // skip default
-            List<String> countries = section.getStringList(proxyKey);
-            proxyCountries.put(proxyKey, countries);
-        }
-        LOGGER.info("Default proxy: {}", defaultProxy);
-        LOGGER.info("Loaded {} proxy entries from proxies.yml", proxyCountries.size());
-    }
-
-    private void loadPlayerFlags() {
-        ConfigurationSection section = getConfig().getConfigurationSection("players");
-        if (section == null) return;
-
-        for (String key : section.getKeys(false)) {
-            UUID uuid = UUID.fromString(key);
-            boolean enabled = section.getBoolean(key);
-            playerProxyEnabled.put(uuid, enabled);
+        if (voiceHostConfig != null) {
+            voiceHostConfig.createPlayerFlag(this, playerUniqueId);
         }
     }
 
-    public void togglePlayerFlag(UUID uuid) {
-        boolean newValue = !playerProxyEnabled.getOrDefault(uuid, false);
-
-        playerProxyEnabled.put(uuid, newValue);
-
-        getConfig().set("players." + uuid.toString(), newValue);
-        saveConfig();
+    public void togglePlayerFlag(UUID playerUniqueId) {
+        if (voiceHostConfig != null) {
+            voiceHostConfig.togglePlayerFlag(this, playerUniqueId);
+        }
     }
 
     public LiteralCommandNode<CommandSourceStack> createVoiceHostToggleCommand(String commandName) {
@@ -149,15 +92,24 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
             Entity executor = source.getExecutor();
 
             if (!(executor instanceof Player player)) {
-                source.getSender().sendPlainMessage("Only players can toggle this feature.");
+                source.getSender().sendPlainMessage("[Voice Host Switcher] Only players can toggle this feature");
                 return Command.SINGLE_SUCCESS;
             }
 
             togglePlayerFlag(player.getUniqueId());
 
-            boolean enabled = playerProxyEnabled.getOrDefault(player.getUniqueId(), false);
 
-            player.sendMessage(Component.text("VoiceHost proxy is now " + (enabled ? "ENABLED" : "DISABLED")));
+            if (voiceHostConfig == null) {
+                player.sendMessage(Component.text("[Voice Host Switcher] Configuration is not loaded"));
+                return Command.SINGLE_SUCCESS;
+            }
+
+            boolean enabled = voiceHostConfig.playerProxyEnabled().getOrDefault(player.getUniqueId(), false);
+            player.sendMessage(Component.text("[Voice Host Switcher] ", NamedTextColor.GRAY)
+                                        .append(Component.text("Voice host relay is now ", NamedTextColor.WHITE))
+                                        .append(Component.text(enabled ? "ENABLED" : "DISABLED",
+                                                                 enabled ? NamedTextColor.GREEN : NamedTextColor.RED)
+                                                         .decorate(TextDecoration.BOLD)));
 
             return Command.SINGLE_SUCCESS;
         })).build();

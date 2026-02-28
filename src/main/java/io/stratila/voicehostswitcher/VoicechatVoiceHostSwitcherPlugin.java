@@ -13,9 +13,9 @@ import java.net.URI;
 public class VoicechatVoiceHostSwitcherPlugin implements VoicechatPlugin {
 
     public static final Logger LOGGER = LogManager.getLogger(VoiceHostSwitcherPlugin.PLUGIN_ID);
-    private final VoiceHostConfig voiceHostConfig;
+    private final VoiceHostSwitcherConfig voiceHostConfig;
 
-    public VoicechatVoiceHostSwitcherPlugin(VoiceHostConfig voiceHostConfig) {
+    public VoicechatVoiceHostSwitcherPlugin(VoiceHostSwitcherConfig voiceHostConfig) {
         this.voiceHostConfig = voiceHostConfig;
     }
 
