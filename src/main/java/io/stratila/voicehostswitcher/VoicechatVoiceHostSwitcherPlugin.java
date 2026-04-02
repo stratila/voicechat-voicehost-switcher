@@ -4,7 +4,8 @@ import de.maxhenkel.voicechat.api.VoicechatApi;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
 import de.maxhenkel.voicechat.api.events.EventRegistration;
 import de.maxhenkel.voicechat.api.events.VoiceHostEvent;
-
+import de.maxhenkel.voicechat.api.ServerPlayer;
+import org.bukkit.Bukkit;
 
 import javax.annotation.Nullable;
 import java.net.URI;
@@ -54,38 +55,26 @@ public class VoicechatVoiceHostSwitcherPlugin implements VoicechatPlugin {
      */
     private void onVoiceHostEvent(VoiceHostEvent event) {
         if (voiceHostConfig.defaultProxy() == null) return;
-        /*
+
         // TODO: Implement custom voice host selection based on the player's properties
         ServerPlayer serverPlayer = event.getPlayer();
-        Player player = Bukkit.getPlayer(serverPlayer.getUuid());
-        if (player == null || player.getAddress() == null) {
+
+        //Player player = Bukkit.getPlayer(serverPlayer.getUuid());
+        //if (player == null || player.getAddress() == null) {
+        //    return;
+        //}
+        //String clientIp = player.getAddress().getHostString();
+        boolean enabled = voiceHostConfig.playerProxyEnabled().getOrDefault(serverPlayer.getUuid(), false);
+        if (!enabled) {
+            logger.info(
+                    "Proxy voice host is turned off, cancel sending voice host default proxy to " + serverPlayer.getUuid());
             return;
         }
-        String clientIp = player.getAddress().getHostString();
-        */
+
 
         event.setVoiceHost(voiceHostConfig.defaultProxy());
-        logger.info("Assigned proxy voice host " + voiceHostConfig.defaultProxy());
+        logger.info("Assigned proxy voice host " + voiceHostConfig.defaultProxy() + " to " + serverPlayer.getUuid());
     }
-
-    /**
-     * a
-     *
-     * @param host host string to validate
-     * @return valid host string or null
-     */
-//    private static @Nullable String validate(@Nullable String host) {
-//        if (host == null || host.isBlank()) {
-//            return null;
-//        }
-//
-//        try {
-//            new URI("voicechat://" + host);
-//            return host;
-//        } catch (Exception e) {
-//            return null;
-//        }
-//    }
 
 
 }

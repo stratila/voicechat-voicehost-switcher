@@ -33,15 +33,20 @@ public record VoiceHostSwitcherConfig(Map<UUID, Boolean> playerProxyEnabled, Map
         Boolean enabled;
         if (playerProxyEnabled != null) {
             enabled = playerProxyEnabled.get(playerUniqueId);
+            // TODO: check for null
+            plugin.getLogger()
+                  .info("Voice host proxy feature is set to enabled=" + enabled + " for player " + playerUniqueId + ". No need to create a flag in the configuration.");
 
             // If null, enable by default
             if (enabled == null) {
                 enabled = true; // default value
                 plugin.getConfig().set("players." + playerUniqueId, true);
                 plugin.saveConfig();
+                // Save value to the memory
+                playerProxyEnabled.put(playerUniqueId, enabled);
+                plugin.getLogger()
+                      .info("Voice host proxy feature is set to enabled=" + enabled + " for player " + playerUniqueId + ". Created a new record in the configuration.");
             }
-
-            plugin.getLogger().info("Save player " + playerUniqueId + ", voice proxy enabled " + enabled);
         }
     }
 
