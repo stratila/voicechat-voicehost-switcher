@@ -1,27 +1,19 @@
 package io.stratila.voicehostswitcher;
 
-import com.mojang.brigadier.Command;
-import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.maxhenkel.voicechat.api.BukkitVoicechatService;
-import io.papermc.paper.command.brigadier.CommandSourceStack;
-import io.papermc.paper.command.brigadier.Commands;
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import io.stratila.voicehostswitcher.configuration.VoiceHostSwitcherConfig;
+import io.stratila.voicehostswitcher.commands.VoiceHostSwitcherCommand;
 import org.bukkit.Bukkit;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.Player;
+import org.bukkit.command.CommandMap;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitRunnable;
-
 
 import javax.annotation.Nullable;
+import java.io.File;
+import java.lang.reflect.Field;
+import java.util.List;
 import java.util.UUID;
 
 public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listener {
@@ -39,30 +31,59 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
     public void onEnable() {
         Bukkit.getPluginManager().registerEvents(this, this);
 
-        saveResource("config.yml", false);
-        saveResource("proxies.yml", false);
+        // Create players folder if it doesn't exist
+        File playersFolder = new File(getDataFolder(), "players");
+        if (!playersFolder.exists()) {
+            if (playersFolder.mkdirs()) {
+                getLogger().info("Created players directory");
+            } else {
+                getLogger().severe("Failed to create players directory");
+            }
+            saveResource("config.yml", false);
+            saveResource("proxies.yml", false);
 
-        // load config data
-        voiceHostConfig = VoiceHostSwitcherConfig.generateFromPluginConfigs(this);
 
-        BukkitVoicechatService service = getServer().getServicesManager().load(BukkitVoicechatService.class);
+            voiceHostConfig = new VoiceHostSwitcherConfig(this);
+            // load config data from files
+            voiceHostConfig.loadFromConfig();
 
-        if (service != null) {
-            // TODO: Pass playerProxyEnabled, proxyCountries, and defaultProxy as a class maybe?
-            voicechatPlugin = new VoicechatVoiceHostSwitcherPlugin(voiceHostConfig, getLogger());
-            service.registerPlugin(voicechatPlugin);
-            getLogger().info("Successfully registered VoiceHostSwitcher plugin");
-        } else {
-            getLogger().info("Failed to register VoiceHostSwitcher plugin");
+            BukkitVoicechatService service = getServer().getServicesManager().load(BukkitVoicechatService.class);
+
+            if (service != null) {
+                voicechatPlugin = new VoicechatVoiceHostSwitcherPlugin(voiceHostConfig, getLogger());
+                service.registerPlugin(voicechatPlugin);
+                getLogger().info("Successfully registered VoiceHostSwitcher plugin");
+            } else {
+                getLogger().info("Failed to register VoiceHostSwitcher plugin");
+            }
+
+
+            registerCommands();
+
+
         }
+    }
 
-        // register commands
-        this.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, commands -> {
-            LiteralCommandNode<CommandSourceStack> setJoinMsgCommand = createVoiceHostToggleCommand("vhs");
-            commands.registrar().register(setJoinMsgCommand);
-        });
+    private void registerCommands() {
+        try {
+            // Access CommandMap through reflection (required for Bukkit/Spigot)
+            final Field commandMapField = Bukkit.getServer().getClass().getDeclaredField("commandMap");
+            commandMapField.setAccessible(true);
+            final CommandMap commandMap = (CommandMap) commandMapField.get(Bukkit.getServer());
+
+            // Register main VoiceHostSwitcher command with alias 'vhs'
+            VoiceHostSwitcherCommand vhsCommand = new VoiceHostSwitcherCommand("voicehostswitcher",
+                                                                               "Manage voice host proxy settings",
+                                                                               "/voicehostswitcher "
+                                                                                       + "<toggle|info|list|set>",
+                                                                               List.of("vhs"), voiceHostConfig);
+            commandMap.register("voicehostswitcher", vhsCommand);
 
 
+            getLogger().info("Successfully registered custom commands");
+        } catch (Exception e) {
+            getLogger().severe("Failed to register custom commands: " + e.getMessage());
+        }
     }
 
     @Override
@@ -75,72 +96,9 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        UUID playerUniqueId = event.getPlayer().getUniqueId();
         if (voiceHostConfig != null) {
-            voiceHostConfig.createPlayerFlag(this, playerUniqueId);
+            voiceHostConfig.createPlayerData(event);
         }
     }
-
-    public void togglePlayerFlag(UUID playerUniqueId) {
-        if (voiceHostConfig != null) {
-            voiceHostConfig.togglePlayerFlag(this, playerUniqueId);
-        }
-    }
-
-    public LiteralCommandNode<CommandSourceStack> createVoiceHostToggleCommand(String commandName) {
-        return Commands.literal(commandName).then(Commands.literal("toggle").executes(ctx -> {
-            CommandSourceStack source = ctx.getSource();
-            Entity executor = source.getExecutor();
-
-            if (!(executor instanceof Player player)) {
-                source.getSender().sendPlainMessage("[Voice Host Switcher] Only players can toggle this feature");
-                return Command.SINGLE_SUCCESS;
-            }
-
-            togglePlayerFlag(player.getUniqueId());
-
-
-            if (voiceHostConfig == null) {
-                player.sendMessage(Component.text("[Voice Host Switcher] Configuration is not loaded"));
-                return Command.SINGLE_SUCCESS;
-            }
-
-            boolean enabled = voiceHostConfig.playerProxyEnabled().getOrDefault(player.getUniqueId(), false);
-            player.sendMessage(Component.text("[Voice Host Switcher] ", NamedTextColor.GRAY)
-                                        .append(Component.text("Voice host relay is now ", NamedTextColor.WHITE))
-                                        .append(Component.text(enabled ? "ENABLED" : "DISABLED",
-                                                                 enabled ? NamedTextColor.GREEN : NamedTextColor.RED)
-                                                         .decorate(TextDecoration.BOLD)));
-            new BukkitRunnable() {
-                int countdown = 3;
-
-                @Override
-                public void run() {
-                    if (countdown > 0) {
-
-                        player.sendMessage(Component.text("[Voice Host Switcher] ", NamedTextColor.GRAY)
-                                                    .append(Component.text("Disconnecting in ", NamedTextColor.WHITE))
-                                                    .append(Component.text(countdown, NamedTextColor.RED)
-                                                                     .decorate(TextDecoration.BOLD))
-                                                    .append(Component.text(
-                                                            " second" + (countdown == 1 ? "" : "s") + "...",
-                                                            NamedTextColor.RED)));
-
-                        countdown--;
-                    } else {
-
-                        player.kick(Component.text("Please, reconnect again...", NamedTextColor.YELLOW)
-                                             .append(Component.newline())
-                                             .append(Component.text("to apply new voice host changes.",
-                                                     NamedTextColor.GRAY)));
-
-                        cancel();
-                    }
-                }
-            }.runTaskTimer(this, 0L, 20L);
-            return Command.SINGLE_SUCCESS;
-        })).build();
-    }
-
 
 }

@@ -1,10 +1,9 @@
-#proxies:
-#  "192.168.1.10:8080":
-#    - US
-#    - CA
-#    - GB
-#
-#  "proxy.example.com:3128":
-#    - DE
-#    - FR
-#    - NL
+proxies:
+  proxy1:
+     host: '192.168.1.10:8080'
+     default: true
+     countries: []
+  proxy2:
+    host: 'proxy.example.com:3128'
+    default: false
+    countries: []

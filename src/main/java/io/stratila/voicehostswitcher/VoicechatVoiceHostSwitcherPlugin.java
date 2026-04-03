@@ -5,19 +5,19 @@ import de.maxhenkel.voicechat.api.VoicechatPlugin;
 import de.maxhenkel.voicechat.api.events.EventRegistration;
 import de.maxhenkel.voicechat.api.events.VoiceHostEvent;
 import de.maxhenkel.voicechat.api.ServerPlayer;
-import org.bukkit.Bukkit;
+import io.stratila.voicehostswitcher.configuration.VoiceHostSwitcherConfig;
+import io.stratila.voicehostswitcher.configuration.objects.PlayerData;
+import io.stratila.voicehostswitcher.configuration.objects.ProxyEntry;
 
-import javax.annotation.Nullable;
-import java.net.URI;
 import java.util.logging.Logger;
 
 public class VoicechatVoiceHostSwitcherPlugin implements VoicechatPlugin {
 
-    private final VoiceHostSwitcherConfig voiceHostConfig;
+    private final VoiceHostSwitcherConfig config;
     private final Logger logger;
 
-    public VoicechatVoiceHostSwitcherPlugin(VoiceHostSwitcherConfig voiceHostConfig, Logger logger) {
-        this.voiceHostConfig = voiceHostConfig;
+    public VoicechatVoiceHostSwitcherPlugin(VoiceHostSwitcherConfig config, Logger logger) {
+        this.config = config;
         this.logger = logger;
     }
 
@@ -54,26 +54,31 @@ public class VoicechatVoiceHostSwitcherPlugin implements VoicechatPlugin {
      * @param event VoiceHostEvent object
      */
     private void onVoiceHostEvent(VoiceHostEvent event) {
-        if (voiceHostConfig.defaultProxy() == null) return;
-
-        // TODO: Implement custom voice host selection based on the player's properties
-        ServerPlayer serverPlayer = event.getPlayer();
-
-        //Player player = Bukkit.getPlayer(serverPlayer.getUuid());
-        //if (player == null || player.getAddress() == null) {
-        //    return;
-        //}
-        //String clientIp = player.getAddress().getHostString();
-        boolean enabled = voiceHostConfig.playerProxyEnabled().getOrDefault(serverPlayer.getUuid(), false);
-        if (!enabled) {
-            logger.info(
-                    "Proxy voice host is turned off, cancel sending voice host default proxy to " + serverPlayer.getUuid());
+        ProxyEntry defaultProxy = config.getDefaultProxy();
+        if (defaultProxy == null) {
+            logger.info("No default proxy configured. Using voicechat default voice host: " + event.getVoiceHost());
             return;
         }
 
+        ServerPlayer serverPlayer = event.getPlayer();
+        PlayerData playerData = config.getPlayerData(serverPlayer.getUuid());
 
-        event.setVoiceHost(voiceHostConfig.defaultProxy());
-        logger.info("Assigned proxy voice host " + voiceHostConfig.defaultProxy() + " to " + serverPlayer.getUuid());
+        if (playerData == null) {
+            logger.warning("No player data found for player UUID: " + serverPlayer.getUuid());
+            return;
+        }
+
+        boolean enabled = playerData.isFeatureEnabled();
+        if (!enabled) {
+            logger.info("Voice host feature disabled for " + playerData.getName() + " (" + playerData.getUuid()
+                                + "). Using voicechat default voice host: " + event.getVoiceHost());
+            return;
+        }
+
+        event.setVoiceHost(defaultProxy.getHost());
+        logger.info(
+                "Assigned proxy voice host " + defaultProxy.getName() + " (" + defaultProxy.getHost() + ") to player "
+                        + playerData.getName() + " (" + playerData.getUuid() + ")");
     }
 
 
