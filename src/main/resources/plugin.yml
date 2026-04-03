@@ -7,10 +7,10 @@ authors: [ "Bohdan Stratila" ]
 description: Simple Voice Chat Bukkit addon to switch the voice host
 depend: [ voicechat ]
 
-#commands:
-#  party:
-#    description: "Start partying with a player"
-#    usage: "/party <player>"
-#    aliases: [cmd, command]
-#    permission: permission.node
-#    permission-message: "You do not have permission to use this command"
+commands:
+  voicehostswitcher:
+    description: "Manage voice host proxy settings"
+    usage: "/voicehostswitcher <toggle|info|list|set>"
+    aliases: [vhs]
+    permission: voicehostswitcher.use
+    permission-message: "You do not have permission to use this command"

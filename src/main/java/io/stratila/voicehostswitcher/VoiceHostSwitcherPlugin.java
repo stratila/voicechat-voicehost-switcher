@@ -14,7 +14,6 @@ import javax.annotation.Nullable;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.util.List;
-import java.util.UUID;
 
 public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listener {
 
@@ -39,29 +38,26 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
             } else {
                 getLogger().severe("Failed to create players directory");
             }
-            saveResource("config.yml", false);
-            saveResource("proxies.yml", false);
-
-
-            voiceHostConfig = new VoiceHostSwitcherConfig(this);
-            // load config data from files
-            voiceHostConfig.loadFromConfig();
-
-            BukkitVoicechatService service = getServer().getServicesManager().load(BukkitVoicechatService.class);
-
-            if (service != null) {
-                voicechatPlugin = new VoicechatVoiceHostSwitcherPlugin(voiceHostConfig, getLogger());
-                service.registerPlugin(voicechatPlugin);
-                getLogger().info("Successfully registered VoiceHostSwitcher plugin");
-            } else {
-                getLogger().info("Failed to register VoiceHostSwitcher plugin");
-            }
-
-
-            registerCommands();
-
-
         }
+
+        saveResource("config.yml", false);
+        saveResource("proxies.yml", false);
+
+        voiceHostConfig = new VoiceHostSwitcherConfig(this);
+        // load config data from files
+        voiceHostConfig.loadFromConfig();
+
+        BukkitVoicechatService service = getServer().getServicesManager().load(BukkitVoicechatService.class);
+
+        if (service != null) {
+            voicechatPlugin = new VoicechatVoiceHostSwitcherPlugin(voiceHostConfig, getLogger());
+            service.registerPlugin(voicechatPlugin);
+            getLogger().info("Successfully registered VoiceHostSwitcher plugin");
+        } else {
+            getLogger().warning("Failed to register VoiceHostSwitcher plugin - Voicechat service not found");
+        }
+
+        registerCommands();
     }
 
     private void registerCommands() {
@@ -79,15 +75,23 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
                                                                                List.of("vhs"), voiceHostConfig);
             commandMap.register("voicehostswitcher", vhsCommand);
 
-
             getLogger().info("Successfully registered custom commands");
-        } catch (Exception e) {
+        } catch (NoSuchFieldException | IllegalAccessException e) {
             getLogger().severe("Failed to register custom commands: " + e.getMessage());
+            getLogger().severe("Stack trace:");
+            for (StackTraceElement element : e.getStackTrace()) {
+                getLogger().severe("  " + element.toString());
+            }
         }
     }
 
     @Override
     public void onDisable() {
+        // Sync any modified player data to disk
+        if (voiceHostConfig != null) {
+            voiceHostConfig.syncPlayers();
+        }
+
         if (voicechatPlugin != null) {
             getServer().getServicesManager().unregister(voicechatPlugin);
             getLogger().info("Successfully unregistered VoiceHostSwitcher plugin");
