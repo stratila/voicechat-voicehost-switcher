@@ -11,6 +11,6 @@ commands:
   voicehostswitcher:
     description: "Manage voice host proxy settings"
     usage: "/voicehostswitcher <toggle|info|list|set>"
-    aliases: [vhs]
+    aliases: [ vhs ]
     permission: voicehostswitcher.use
     permission-message: "You do not have permission to use this command"
