@@ -6,28 +6,29 @@ import io.stratila.voicehostswitcher.configuration.objects.PlayerData;
 import io.stratila.voicehostswitcher.configuration.objects.ProxyEntry;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.defaults.BukkitCommand;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class VoiceHostSwitcherCommand extends BukkitCommand {
+public class VoiceHostSwitcherCommand implements CommandExecutor, TabCompleter {
 
 	private final VoiceHostSwitcherPlugin plugin;
 	private final VoiceHostSwitcherConfig config;
 
-	public VoiceHostSwitcherCommand(String name, String description, String usageMessage, List<String> aliases,
-			VoiceHostSwitcherPlugin plugin) {
-		super(name, description, usageMessage, aliases);
+	public VoiceHostSwitcherCommand(VoiceHostSwitcherPlugin plugin) {
 		this.plugin = plugin;
 		this.config = plugin.getVoiceHostConfig();
 	}
 
 	@Override
-	public boolean execute(@NonNull CommandSender sender, @NonNull String commandLabel, String[] args) {
+	public boolean onCommand(@NonNull CommandSender sender, @NonNull Command command, @NonNull String label,
+			String[] args) {
 		if (args.length == 0) {
 			sendHelp(sender);
 			return true;
@@ -61,16 +62,6 @@ public class VoiceHostSwitcherCommand extends BukkitCommand {
 		PlayerData playerData = config.getPlayerData(player.getUniqueId());
 		boolean enabled = !playerData.isFeatureEnabled();
 		playerData.setFeatureEnabled(enabled);
-
-		try {
-			if (plugin.getVoicechatPlugin() != null) {
-				plugin.getVoicechatPlugin().disconnectPlayer(player.getUniqueId());
-			} else {
-				plugin.getLogger().warning("Voicechat plugin is not loaded.");
-			}
-		} catch (Exception e) {
-			plugin.getLogger().severe("Failed to disconnect player from voice chat: " + e.getMessage());
-		}
 
 		player.sendMessage(ChatColor.GRAY + "[Voice Host Switcher] " + ChatColor.WHITE + "Voice host relay is now "
 				+ (enabled ? ChatColor.GREEN + "ENABLED" : ChatColor.RED + "DISABLED"));
@@ -200,8 +191,8 @@ public class VoiceHostSwitcherCommand extends BukkitCommand {
 	}
 
 	@Override
-	public @NonNull List<String> tabComplete(@NonNull CommandSender sender, @NonNull String alias, String[] args)
-			throws IllegalArgumentException {
+	public List<String> onTabComplete(@NonNull CommandSender sender, @NonNull Command command, @NonNull String alias,
+			String[] args) {
 		List<String> completions = new ArrayList<>();
 
 		if (args.length == 1) {

@@ -4,7 +4,7 @@ import de.maxhenkel.voicechat.api.BukkitVoicechatService;
 import io.stratila.voicehostswitcher.configuration.VoiceHostSwitcherConfig;
 import io.stratila.voicehostswitcher.commands.VoiceHostSwitcherCommand;
 import org.bukkit.Bukkit;
-import org.bukkit.command.CommandMap;
+import org.bukkit.command.PluginCommand;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -12,8 +12,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import javax.annotation.Nullable;
 import java.io.File;
-import java.lang.reflect.Field;
-import java.util.List;
 
 public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listener {
 
@@ -59,25 +57,14 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
 	}
 
 	private void registerCommands() {
-		try {
-			// Access CommandMap through reflection (required for Bukkit/Spigot)
-			final Field commandMapField = Bukkit.getServer().getClass().getDeclaredField("commandMap");
-			commandMapField.setAccessible(true);
-			final CommandMap commandMap = (CommandMap) commandMapField.get(Bukkit.getServer());
-
-			// Register main VoiceHostSwitcher command with alias 'vhs'
-			VoiceHostSwitcherCommand vhsCommand = new VoiceHostSwitcherCommand("voicehostswitcher",
-					"Manage voice host proxy settings", "/voicehostswitcher " + "<toggle|info|list|set>",
-					List.of("vhs"), this);
-			commandMap.register("voicehostswitcher", vhsCommand);
-
+		VoiceHostSwitcherCommand vhsCommand = new VoiceHostSwitcherCommand(this);
+		PluginCommand command = getCommand("voicehostswitcher");
+		if (command != null) {
+			command.setExecutor(vhsCommand);
+			command.setTabCompleter(vhsCommand);
 			getLogger().info("Successfully registered custom commands");
-		} catch (NoSuchFieldException | IllegalAccessException e) {
-			getLogger().severe("Failed to register custom commands: " + e.getMessage());
-			getLogger().severe("Stack trace:");
-			for (StackTraceElement element : e.getStackTrace()) {
-				getLogger().severe("  " + element.toString());
-			}
+		} else {
+			getLogger().severe("Failed to register commands - command 'voicehostswitcher' not found in plugin.yml");
 		}
 	}
 
@@ -105,7 +92,4 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
 		return voiceHostConfig;
 	}
 
-	@Nullable public VoicechatVoiceHostSwitcherPlugin getVoicechatPlugin() {
-		return voicechatPlugin;
-	}
 }
