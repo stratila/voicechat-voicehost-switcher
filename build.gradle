@@ -1,9 +1,18 @@
 plugins {
     id 'java'
+    id 'com.diffplug.spotless' version '6.25.0'
 }
 
 sourceCompatibility = JavaLanguageVersion.of(java_version as int)
 targetCompatibility = JavaLanguageVersion.of(java_version as int)
+
+spotless {
+    java {
+        eclipse()
+        formatAnnotations()
+        removeUnusedImports()
+    }
+}
 
 archivesBaseName = archives_base_name
 version = plugin_version
