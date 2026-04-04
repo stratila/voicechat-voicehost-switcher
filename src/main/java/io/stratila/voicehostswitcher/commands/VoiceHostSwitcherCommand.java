@@ -13,6 +13,8 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.NonNull;
 
+import org.bukkit.scheduler.BukkitRunnable;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -65,6 +67,24 @@ public class VoiceHostSwitcherCommand implements CommandExecutor, TabCompleter {
 
 		player.sendMessage(ChatColor.GRAY + "[Voice Host Switcher] " + ChatColor.WHITE + "Voice host relay is now "
 				+ (enabled ? ChatColor.GREEN + "ENABLED" : ChatColor.RED + "DISABLED"));
+
+		new BukkitRunnable() {
+			int countdown = 3;
+
+			@Override
+			public void run() {
+				if (countdown > 0) {
+					player.sendMessage(ChatColor.GRAY + "[Voice Host Switcher] " + ChatColor.WHITE + "Disconnecting in "
+							+ ChatColor.RED + ChatColor.BOLD + countdown + ChatColor.RESET + ChatColor.RED + " second"
+							+ (countdown == 1 ? "" : "s") + "...");
+					countdown--;
+				} else {
+					player.kickPlayer(ChatColor.YELLOW + "Please, reconnect again...\n" + ChatColor.GRAY
+							+ "to apply new voice host changes.");
+					cancel();
+				}
+			}
+		}.runTaskTimer(plugin, 0L, 20L);
 
 		return true;
 	}
