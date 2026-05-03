@@ -65,6 +65,14 @@ public class VoiceHostSwitcherConfig {
 		return null;
 	}
 
+	public void setPlayerCountry(UUID playerUuid, String country) {
+		for (PlayerData playerData : players) {
+			if (playerData.getUuid().equals(playerUuid)) {
+				playerData.setCountry(country);
+			}
+		}
+	}
+
 	public void syncPlayers() {
 		int syncedCount = 0;
 
@@ -78,6 +86,7 @@ public class VoiceHostSwitcherConfig {
 			playerConfig.set("uuid", playerData.getUuid().toString());
 			playerConfig.set("name", playerData.getName());
 			playerConfig.set("proxy-enabled", playerData.isFeatureEnabled());
+			playerConfig.set("country", playerData.getCountry());
 
 			try {
 				playerConfig.save(playerFile);
