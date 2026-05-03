@@ -9,6 +9,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import net.ess3.api.IEssentials;
+import com.earth2me.essentials.User;
 
 import javax.annotation.Nullable;
 import java.io.File;
@@ -73,6 +75,7 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
 		// Sync any modified player data to disk
 		if (voiceHostConfig != null) {
 			voiceHostConfig.syncPlayers();
+			getLogger().info("Successfully saved players' configuration data");
 		}
 
 		if (voicechatPlugin != null) {
@@ -83,8 +86,17 @@ public final class VoiceHostSwitcherPlugin extends JavaPlugin implements Listene
 
 	@EventHandler
 	public void onPlayerJoin(PlayerJoinEvent event) {
+		IEssentials ess = (IEssentials) Bukkit.getPluginManager().getPlugin("Essentials");
 		if (voiceHostConfig != null) {
 			voiceHostConfig.createPlayerData(event);
+			Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+				if (ess != null) {
+					User user = ess.getUser(event.getPlayer());
+					String geoLocation = user.getGeoLocation();
+                    getLogger().info("Player " + user.getLocation() + " joined the game");
+					voiceHostConfig.setPlayerCountry(event.getPlayer().getUniqueId(), geoLocation);
+				}
+			});
 		}
 	}
 
