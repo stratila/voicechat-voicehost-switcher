@@ -6,6 +6,7 @@ public class PlayerData {
 
 	private final UUID uuid;
 	private String name;
+	private String country;
 	private boolean featureEnabled;
 	private boolean dirty;
 
@@ -27,6 +28,17 @@ public class PlayerData {
 	public void setName(String name) {
 		if (!this.name.equals(name)) {
 			this.name = name;
+			this.dirty = true;
+		}
+	}
+
+	public String getCountry() {
+		return country;
+	}
+
+	public void setCountry(String country) {
+		if (!this.country.equals(country)) {
+			this.country = country;
 			this.dirty = true;
 		}
 	}
@@ -57,6 +69,7 @@ public class PlayerData {
 
 	@Override
 	public String toString() {
-		return "PlayerData{uuid=" + uuid + ", name='" + name + "', featureEnabled=" + featureEnabled + "}";
+		return "PlayerData{uuid=" + uuid + ", country=" + country + ", name='" + name + "', featureEnabled="
+				+ featureEnabled + "}";
 	}
 }

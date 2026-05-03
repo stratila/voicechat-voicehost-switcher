@@ -30,8 +30,9 @@ dependencies {
 
     // Using locally compiled CraftBukkit from ~/.m2/repository/org/bukkit/craftbukkit/
     // Use compileOnly because CraftBukkit is provided by the server at runtime
-    compileOnly "org.bukkit:craftbukkit:${bukkit_version}"
-
+    //compileOnly "org.bukkit:craftbukkit:${bukkit_version}"
+    implementation "io.papermc.paper:paper-api:${bukkit_version}"
+    compileOnly "net.essentialsx:EssentialsX:${essentials_api_version}"
     implementation "de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}"
 }
 
@@ -41,9 +42,13 @@ repositories {
         name = "henkelmax.public"
         url = 'https://maven.maxhenkel.de/repository/public'
     }
-    // You need this maven repository if you want to use the paper dependency
-    //maven {
-    //    url = "https://repo.papermc.io/repository/maven-public/"
-    //}
+    maven {
+        name "essentialsx-releases"
+        url "https://repo.essentialsx.net/releases/"
+    }
+    maven {
+        name "papermc"
+        url "https://repo.papermc.io/repository/maven-public/"
+    }
     mavenLocal()
 }
